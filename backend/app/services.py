@@ -253,16 +253,6 @@ def view_cart(db: Session, user: User) -> dict:
     }
 
 def preview_order(db: Session, user: User) -> dict:
-    if preview.total_amount > user.default_budget:
-        return {
-            "ok": False,
-            "blocked": True,
-            "error": (
-                f"BUDGET_EXCEEDED: Order total ₹{preview.total_amount} exceeds your "
-                f"₹{user.default_budget:.0f} budget limit."
-            ),
-        }
-
     cart = view_cart(db, user)
     if not cart["items"]:
         return {"ok": False, "error": "Cannot preview an empty cart."}
@@ -347,6 +337,16 @@ def place_order(
     cart = view_cart(db, user)
     if not cart["items"]:
         return {"ok": False, "error": "Cart is empty."}
+
+    if preview.total_amount > user.default_budget:
+        return {
+            "ok": False,
+            "blocked": True,
+            "error": (
+                f"BUDGET_EXCEEDED: Order total ₹{preview.total_amount} exceeds your "
+                f"₹{user.default_budget:.0f} budget limit."
+            ),
+        }
 
     order = Order(
         id=f"ORD_{uuid.uuid4().hex[:10].upper()}",
