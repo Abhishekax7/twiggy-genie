@@ -298,7 +298,7 @@ export default function App() {
   const filteredMenu = useMemo(() => {
     return menu.filter((d) => {
       const matchesDiet =
-        dietFilter === "all" || (d.veg_type || d.diet || "").toLowerCase() === dietFilter;
+        dietFilter === "all" || (d.veg_type || d.diet || "").toLowerCase().replace(/[_\s]+/g, "-") === dietFilter;
       const q = searchQuery.trim().toLowerCase();
       const matchesQuery =
         !q || `${d.name || ""} ${d.description || ""}`.toLowerCase().includes(q);
