@@ -335,3 +335,78 @@ def api_chat(
 ):
     from app.agent import run_genie_turn
     return run_genie_turn(db=db, user=user, message=body.message, history=body.history)
+
+
+# --- Phase 3: SSE Live Order Tracking & Group Orders ---
+import asyncio as _asyncio
+import json as _json
+import uuid as _uuid
+from fastapi.responses import StreamingResponse as _StreamingResponse
+
+GROUP_ORDERS: dict[str, dict] = {}
+
+
+class GroupItemBody(BaseModel):
+    dish_name: str
+    price: float
+    quantity: int = 1
+    added_by: str = "Friend"
+
+
+@app.get("/api/orders/{order_id}/events")
+async def api_order_events(
+    order_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    async def event_stream():
+        last_status = None
+        for _ in range(12):
+            data = services.track_order(db, user, order_id)
+            status = (data.get("status") or "").lower()
+            if status != last_status:
+                last_status = status
+                yield f"data: {_json.dumps(data)}\n\n"
+            if status in ("delivered", "cancelled"):
+                break
+            await _asyncio.sleep(3)
+
+    return _StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+@app.post("/api/group-orders")
+def api_create_group_order(user: User = Depends(get_current_user)):
+    gid = _uuid.uuid4().hex[:8]
+    GROUP_ORDERS[gid] = {
+        "group_id": gid,
+        "host_id": user.id,
+        "items": [],
+        "subtotal": 0.0,
+    }
+    return GROUP_ORDERS[gid]
+
+
+@app.get("/api/group-orders/{group_id}")
+def api_get_group_order(group_id: str):
+    group = GROUP_ORDERS.get(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group order not found")
+    return group
+
+
+@app.post("/api/group-orders/{group_id}/items")
+def api_add_group_item(group_id: str, body: GroupItemBody):
+    group = GROUP_ORDERS.get(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group order not found")
+    qty = max(1, body.quantity)
+    line_total = round(body.price * qty, 2)
+    group["items"].append({
+        "dish_name": body.dish_name,
+        "price": body.price,
+        "quantity": qty,
+        "added_by": body.added_by or "Friend",
+        "line_total": line_total,
+    })
+    group["subtotal"] = round(sum(i["line_total"] for i in group["items"]), 2)
+    return group

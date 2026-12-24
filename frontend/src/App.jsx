@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 import GenieChat from "./GenieChat";
+import GroupOrder from "./GroupOrder";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL || "https://twiggy-genie-1ped.onrender.com";
@@ -855,6 +856,7 @@ export default function App() {
           </button>
         </div>
       )}
+      <GroupOrder apiBase={API_BASE} token={token} orders={orders} onOrderUpdate={(u) => setOrders((prev) => prev.map((o) => (o.id || o.order_id) === (u.id || u.order_id) ? { ...o, ...u } : o))} />
       <GenieChat apiBase={API_BASE} token={token} onCartUpdate={(c) => setCart(c)} />
     </div>
   );
