@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
+import GenieChat from "./GenieChat";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL || "https://twiggy-genie-1ped.onrender.com";
@@ -854,6 +855,7 @@ export default function App() {
           </button>
         </div>
       )}
+      <GenieChat apiBase={API_BASE} token={token} onCartUpdate={(c) => setCart(c)} />
     </div>
   );
 }
