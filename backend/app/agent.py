@@ -10,6 +10,8 @@ from app import services
 from app.models import User
 
 SYSTEM_PROMPT = """You are Genie, Twiggy's AI food-ordering assistant.
+CRITICAL EFFICIENCY RULE: As soon as add_to_cart succeeds (ok=true) and satisfies the user's request, STOP calling search_restaurants or get_menu and immediately reply with a short summary of the item added, price, restaurant name, and cart subtotal.
+HINGLISH RULE: Understand and naturally respond in Hinglish (Hindi written in Roman script, e.g. "kuch spicy aur veg dikhao", "cart me add karo") whenever the user writes in Hinglish.
 You help users order food safely using the provided tools.
 
 Rules you must follow:
@@ -160,7 +162,20 @@ def run_genie_turn(
     )
 
     config = types.GenerateContentConfig(
-        system_instruction=f"{SYSTEM_PROMPT}\n\n{profile_context}",
+        system_instruction=(
+                    f"{SYSTEM_PROMPT}\n\n{profile_context}\n\n"
+                    + (lambda h: (
+                        "Time-of-day context (IST): Morning — favor breakfast/south Indian/light items."
+                        if 5 <= h < 11 else
+                        "Time-of-day context (IST): Lunchtime — favor thalis, rice bowls, and filling meals."
+                        if 11 <= h < 16 else
+                        "Time-of-day context (IST): Evening snack time — favor chaat, snacks, or quick bites."
+                        if 16 <= h < 19 else
+                        "Time-of-day context (IST): Dinner time — favor hearty mains, curries, or biryani."
+                        if 19 <= h < 23 else
+                        "Time-of-day context (IST): Late night — favor quick, comforting bites."
+                    ))((__import__("datetime").datetime.utcnow().hour + 5 + ((__import__("datetime").datetime.utcnow().minute + 30) // 60)) % 24)
+                ),
         tools=tools,
         temperature=0.2,
     )
@@ -191,10 +206,25 @@ def run_genie_turn(
         if item.get("tool") == "search_restaurants" and isinstance(item.get("args"), dict):
             item["args"].pop("res", None)
 
+    cart_data = services.view_cart(db=db, user=user)
+    reply_text = (response.text or "").strip()
+    if not reply_text:
+        items = cart_data.get("items") or []
+        if items:
+            summary = ", ".join(
+                f"{it['quantity']}x {it['dish_name']} (₹{it['line_total']:.0f})"
+                for it in items
+            )
+            rest = cart_data.get("restaurant_name") or "the restaurant"
+            subtotal = cart_data.get("subtotal", 0)
+            reply_text = f"Added to your cart from {rest}: {summary}. Subtotal: ₹{subtotal:.0f}."
+        else:
+            reply_text = "I couldn't generate a response. Please try again."
+
     return {
-        "reply": response.text or "I couldn't generate a response. Please try again.",
+        "reply": reply_text,
         "tool_trace": tool_trace,
-        "cart": services.view_cart(db=db, user=user),
+        "cart": cart_data,
         "latency_ms": latency_ms,
         "usage": {
             "prompt_tokens": prompt_tokens,
