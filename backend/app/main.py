@@ -320,3 +320,18 @@ def api_track_order(order_id: str, user: User = Depends(get_current_user), db: S
 @app.post("/api/orders/{order_id}/cancel")
 def api_cancel_order(order_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return services.cancel_order(db, user, order_id)
+
+
+class ChatMessage(BaseModel):
+    message: str
+    history: list[dict] = []
+
+
+@app.post("/api/chat")
+def api_chat(
+    body: ChatMessage,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.agent import run_genie_turn
+    return run_genie_turn(db=db, user=user, message=body.message, history=body.history)

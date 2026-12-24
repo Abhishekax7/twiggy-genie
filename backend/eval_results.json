@@ -1,0 +1,12 @@
+{
+  "intents_run": 25,
+  "passed": 25,
+  "task_success_rate_pct": 100.0,
+  "constraint_violations": 0,
+  "avg_tool_calls": 4.64,
+  "avg_latency_ms": 15019.8,
+  "total_prompt_tokens": 100845,
+  "total_output_tokens": 1758,
+  "est_cost_usd": 0.010788,
+  "failures": []
+}
