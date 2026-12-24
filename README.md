@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-An AI-powered food-ordering web application built with **FastAPI**, **Gemini tool calling**, **JWT authentication**, and a **React (Vite)** frontend. Genie enforces dietary, allergen, city, and budget guardrails end-to-end while supporting natural-language and Hinglish ordering.
+An AI-powered food-ordering web application built with **FastAPI**, **Gemini tool calling**, **JWT authentication**, and a **React (Vite)** frontend. Genie enforces dietary, allergen, city, and budget guardrails end-to-end while supporting natural-language, Hinglish, and voice ordering.
 
 ## Live Deployments
 * **Frontend:** https://twiggy-genie-frontend-oacs.onrender.com
@@ -12,7 +12,11 @@ An AI-powered food-ordering web application built with **FastAPI**, **Gemini too
 ## Key Features
 * **AI Agent (`backend/app/agent.py`):** Multi-turn Gemini tool calling (`search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`) with loop-prevention rules and a cart-summary fallback reply.
 * **Guardrails:** Enforces diet (e.g., vegetarian), allergen exclusions (e.g., no peanuts), city filtering (Bengaluru), and a **₹500** cart budget cap.
-* **Hinglish & Time-of-Day Context:** Understands and responds in Hinglish and injects deterministic IST time-of-day meal suggestions into the agent prompt.
+* **Hinglish & Voice Ordering:** Understands and responds in Hinglish, plus a browser Web Speech API mic button inside the floating Genie chat drawer (`frontend/src/GenieChat.jsx`).
+* **Streaming Replies & Tool-Call Trace:** Displays Genie replies smoothly with a collapsible tool-call trace under each message.
+* **Context & Memory:** Injects recent past orders (preference memory), deterministic IST time-of-day suggestions, and live weather-based recommendations (via Open-Meteo).
+* **Live Order Tracking (SSE):** Streams real-time order status updates via `GET /api/orders/{order_id}/events`.
+* **Group Orders:** Shareable `?group=<id>` links allowing multiple users to add items to a shared group cart (`frontend/src/GroupOrder.jsx`).
 * **Auth & Evaluation:** JWT-protected endpoints with a dedicated `/api/eval/token` route for automated testing.
 
 ## M6 Evaluation Results
