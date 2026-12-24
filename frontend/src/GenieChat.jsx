@@ -185,7 +185,17 @@ export default function GenieChat({ apiBase, token, onCartUpdate }) {
                   lineHeight: 1.45,
                 }}
               >
-                <div>{m.text || (loading ? "Thinking..." : "")}</div>
+                <div style={{ whiteSpace: "pre-wrap" }}>
+                  {(m.text || (loading ? "Thinking..." : ""))
+                    .split(/(\*\*.*?\*\*)/g)
+                    .map((part, idx) =>
+                      part.startsWith("**") && part.endsWith("**") ? (
+                        <strong key={idx}>{part.slice(2, -2)}</strong>
+                      ) : (
+                        part
+                      )
+                    )}
+                </div>
                 {m.trace && m.trace.length > 0 && (
                   <details style={{ marginTop: "6px", fontSize: "11px", opacity: 0.85 }}>
                     <summary style={{ cursor: "pointer" }}>

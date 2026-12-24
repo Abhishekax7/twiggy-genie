@@ -11,7 +11,7 @@ from app.models import User
 
 SYSTEM_PROMPT = """You are Genie, Twiggy's AI food-ordering assistant.
 CRITICAL EFFICIENCY RULE: As soon as add_to_cart succeeds (ok=true) and satisfies the user's request, STOP calling search_restaurants or get_menu and immediately reply with a short summary of the item added, price, restaurant name, and cart subtotal.
-HINGLISH RULE: Understand and naturally respond in Hinglish (Hindi written in Roman script, e.g. "kuch spicy aur veg dikhao", "cart me add karo") whenever the user writes in Hinglish.
+LANGUAGE RULE: Always match the user's language. If the user writes in English, reply in plain English (never Hinglish). Only reply in Hinglish when the user actually writes in Hinglish.
 You help users order food safely using the provided tools.
 
 Rules you must follow:
