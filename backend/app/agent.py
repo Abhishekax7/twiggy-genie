@@ -35,6 +35,71 @@ def _get_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
+
+def _get_preference_memory(db: Session, user: User) -> str:
+    try:
+        from app.models import Order
+        orders = (
+            db.query(Order)
+            .filter(Order.user_id == user.id)
+            .order_by(Order.created_at.desc())
+            .limit(5)
+            .all()
+        )
+        if not orders:
+            return "Preference memory: No past orders yet."
+        dishes = []
+        for o in orders:
+            for it in (o.items or []):
+                name = it.get("dish_name") or it.get("name")
+                if name and name not in dishes:
+                    dishes.append(name)
+        if not dishes:
+            return f"Preference memory: User has placed {len(orders)} past order(s)."
+        return f"Preference memory: Recently ordered {', '.join(dishes[:6])}. Use this to personalize suggestions when relevant."
+    except Exception:
+        return "Preference memory: Unavailable."
+
+
+def _get_weather_context(city: str) -> str:
+    coords = {
+        "bengaluru": (12.97, 77.59),
+        "bangalore": (12.97, 77.59),
+        "delhi": (28.61, 77.21),
+        "new delhi": (28.61, 77.21),
+        "gurugram": (28.46, 77.03),
+        "gurgaon": (28.46, 77.03),
+        "mumbai": (19.08, 72.88),
+        "hyderabad": (17.39, 78.49),
+        "pune": (18.52, 73.86),
+        "chennai": (13.08, 80.27),
+        "kolkata": (22.57, 88.36),
+    }
+    lat, lon = coords.get((city or "bengaluru").strip().lower(), (12.97, 77.59))
+    try:
+        import urllib.request, json
+        url = (
+            f"https://api.open-meteo.com/v1/forecast"
+            f"?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code"
+        )
+        with urllib.request.urlopen(url, timeout=2.5) as resp:
+            data = json.loads(resp.read().decode("utf-8")).get("current", {})
+        temp = data.get("temperature_2m")
+        code = data.get("weather_code", 0)
+        if temp is None:
+            return ""
+        if code >= 51:
+            vibe = "Rainy — suggest warm snacks, chaat, soup, or hot comfort meals."
+        elif temp >= 30:
+            vibe = "Warm/hot — suggest lighter, refreshing meals or South Indian options."
+        elif temp <= 20:
+            vibe = "Cool — suggest hearty curries, biryani, or piping-hot comfort food."
+        else:
+            vibe = "Pleasant — suggest balanced popular dishes."
+        return f"Weather context ({city or 'Bengaluru'}): {temp}°C. {vibe}"
+    except Exception:
+        return ""
+
 def run_genie_turn(
     db: Session,
     user: User,
@@ -163,7 +228,7 @@ def run_genie_turn(
 
     config = types.GenerateContentConfig(
         system_instruction=(
-                    f"{SYSTEM_PROMPT}\n\n{profile_context}\n\n"
+                    f"{SYSTEM_PROMPT}\n\n{profile_context}\n\n" + _get_preference_memory(db, user) + "\n\n" + _get_weather_context(user.city) + "\n\n"
                     + (lambda h: (
                         "Time-of-day context (IST): Morning — favor breakfast/south Indian/light items."
                         if 5 <= h < 11 else
